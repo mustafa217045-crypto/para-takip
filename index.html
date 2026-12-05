@@ -320,7 +320,8 @@ function hepsiniSil(){if(!confirm('TÜM işler ve tahsilatlar silinecek. Emin mi
 
 /* ---------- Başlat ---------- */
 ciz();
-if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
+if('serviceWorker' in navigator&&location.protocol.startsWith('http')){const eski=navigator.serviceWorker.controller;navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(()=>{});
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(eski)location.reload()})} // yeni sürüm gelince bir kere yenile
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
 </script>
 </body>
