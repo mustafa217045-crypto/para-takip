@@ -168,21 +168,42 @@ function isSatir(i){const al=isAlinan(i.id),kal=isKalan(i),yuzde=i.tutar?Math.mi
 function islerCiz(){
   let l=V.isler.filter(i=>isFiltre==='hepsi'||(isFiltre==='acik'?!i.kapali:i.kapali));
   l.sort((p,q)=>(q.tarih||'').localeCompare(p.tarih||''));
+  const tAnl=l.reduce((s,i)=>s+(i.tutar||0),0),tAl=l.reduce((s,i)=>s+isAlinan(i.id),0),tKal=l.reduce((s,i)=>s+isKalan(i),0);
   app().innerHTML=uyarilar()+`
   <div class="seg">${[['acik','Açık'],['kapali','Kapanan'],['hepsi','Hepsi']].map(([k,t])=>`<button class="${isFiltre===k?'on':''}" onclick="isFiltre='${k}';islerCiz()">${t}</button>`).join('')}</div>
+  <div class="card"><div class="muted">${l.length} iş · anlaşılan ${TL(tAnl)}</div>
+   <div class="row"><div><div class="muted">Alınan</div><div class="big pos">${TL(tAl)}</div></div>
+   <div style="text-align:right"><div class="muted">Kalan</div><div class="big ${tKal>0?'neg':''}">${TL(tKal)}</div></div></div></div>
   <button class="btn block ghost" onclick="isFormu()">+ Yeni iş ekle</button>
   <div class="card list" style="margin-top:12px">${l.length?l.map(isSatir).join(''):'<div class="empty">Bu listede iş yok.</div>'}</div>`}
 
+let gDonem='ay',gAra='',gBas='',gSon='';
+const kucuk=s=>String(s||'').toLocaleLowerCase('tr-TR');
 function gecmisCiz(){
-  const l=V.odemeler.filter(o=>{const d=new Date(o.tarih);return d.getMonth()===ay&&d.getFullYear()===yil}).sort((p,q)=>q.tarih.localeCompare(p.tarih)||q.olusturma-p.olusturma);
+  app().innerHTML=`
+  <div class="seg">${[['ay','Ay'],['yil','Yıl'],['tumu','Tümü'],['aralik','Aralık']].map(([k,t])=>`<button class="${gDonem===k?'on':''}" onclick="gDonem='${k}';gecmisCiz()">${t}</button>`).join('')}</div>
+  ${gDonem==='ay'||gDonem==='yil'?`<div class="monthnav"><button onclick="ayKaydir(-1)">‹</button><b>${gDonem==='ay'?AYLAR[ay]+' ':''}${yil}</b><button onclick="ayKaydir(1)">›</button></div>`:''}
+  ${gDonem==='aralik'?`<div class="grid2" style="margin-bottom:10px"><div><label>Başlangıç</label><input type="date" value="${gBas}" onchange="gBas=this.value;gecmisListe()"></div><div><label>Bitiş</label><input type="date" value="${gSon}" onchange="gSon=this.value;gecmisListe()"></div></div>`:''}
+  <input type="search" placeholder="İş, müşteri veya not ara" value="${esc(gAra)}" oninput="gAra=this.value;gecmisListe()" style="margin-bottom:12px">
+  <div id="gListe"></div>`;
+  gecmisListe()}
+function gecmisFiltre(){const ayS=`${yil}-${String(ay+1).padStart(2,'0')}`,a=kucuk(gAra).trim();
+  return V.odemeler.filter(o=>{const t=o.tarih||'';
+    if(gDonem==='ay'&&t.slice(0,7)!==ayS)return false;
+    if(gDonem==='yil'&&t.slice(0,4)!==String(yil))return false;
+    if(gDonem==='aralik'&&((gBas&&t<gBas)||(gSon&&t>gSon)))return false;
+    if(!a)return true;const is=isBul(o.isId);
+    return [is?.ad,is?.musteri,o.not,o.yontem].some(x=>kucuk(x).includes(a))})}
+function gecmisListe(){
+  const l=gecmisFiltre().sort((p,q)=>q.tarih.localeCompare(p.tarih)||q.olusturma-p.olusturma);
   const top=l.reduce((s,o)=>s+o.tutar,0);
   const yontemler={};l.forEach(o=>{const k=o.yontem||'Diğer';yontemler[k]=(yontemler[k]||0)+o.tutar});
-  app().innerHTML=`
-  <div class="monthnav"><button onclick="ayKaydir(-1)">‹</button><b>${AYLAR[ay]} ${yil}</b><button onclick="ayKaydir(1)">›</button></div>
-  <div class="card"><div class="muted">Bu ay toplam (${l.length} kayıt)</div><div class="big pos">${TL(top)}</div>
+  const baslik={ay:AYLAR[ay]+' '+yil,yil:yil+' yılı',tumu:'Tüm zamanlar',aralik:(gBas?tarihYaz(gBas):'…')+' – '+(gSon?tarihYaz(gSon):'…')}[gDonem];
+  document.getElementById('gListe').innerHTML=`
+  <div class="card"><div class="muted">${baslik}${gAra.trim()?' · "'+esc(gAra.trim())+'"':''} toplamı (${l.length} kayıt)</div><div class="big pos">${TL(top)}</div>
    <div class="muted">${Object.entries(yontemler).map(([k,v])=>esc(k)+': '+TL(v)).join(' · ')}</div></div>
-  <div class="card list">${l.length?l.map(o=>odemeSatir(o)).join(''):'<div class="empty">Bu ay kayıt yok.</div>'}</div>`}
-function ayKaydir(n){ay+=n;if(ay<0){ay=11;yil--}if(ay>11){ay=0;yil++}gecmisCiz()}
+  <div class="card list">${l.length?l.map(o=>odemeSatir(o)).join(''):'<div class="empty">Bu filtrede kayıt yok.</div>'}</div>`}
+function ayKaydir(n){if(gDonem==='yil')yil+=n;else{ay+=n;if(ay<0){ay=11;yil--}if(ay>11){ay=0;yil++}}gecmisCiz()}
 
 function ayarCiz(){
   app().innerHTML=`
