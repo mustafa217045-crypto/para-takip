@@ -148,13 +148,16 @@ function ozetCiz(){
   const alacak=acik.reduce((s,i)=>s+isKalan(i),0);
   const buYil=V.odemeler.filter(o=>new Date(o.tarih).getFullYear()===y).reduce((s,o)=>s+o.tutar,0);
   const son=[...V.odemeler].sort((p,q)=>q.tarih.localeCompare(p.tarih)||q.olusturma-p.olusturma).slice(0,6);
-  const alacakli=acik.filter(i=>isKalan(i)>0).sort((p,q)=>isKalan(q)-isKalan(p)).slice(0,5);
+  const alacakli=acik.filter(i=>isKalan(i)>0).sort((p,q)=>isKalan(q)-isKalan(p));
+  const kapaliKalan=V.isler.filter(i=>i.kapali).reduce((s,i)=>s+isKalan(i),0);
+  const anlasilan=acik.reduce((s,i)=>s+i.tutar,0);
   app().innerHTML=uyarilar()+`
   <div class="card"><div class="muted">${AYLAR[a]} ayında aldığım</div><div class="big pos">${TL(buAy)}</div>
     <div class="muted">Geçen ay: ${TL(gecenAy)} · ${y} toplamı: ${TL(buYil)}</div></div>
-  <div class="card" onclick="git('isler')"><div class="muted">Daha alacağım (açık işlerden)</div><div class="big ${alacak>0?'neg':''}">${TL(alacak)}</div>
-    <div class="muted">${acik.length} açık iş</div></div>
-  ${alacakli.length?`<h2>En çok alacağım işler</h2><div class="card list">${alacakli.map(isSatir).join('')}</div>`:''}
+  <div class="card" onclick="git('isler')"><div class="muted">Toplam alacağım (açık işler)</div><div class="big ${alacak>0?'neg':''}">${TL(alacak)}</div>
+    <div class="muted">${alacakli.length} işte borç var · ${acik.length} açık iş · anlaşılan ${TL(anlasilan)}, alınan ${TL(acik.reduce((s,i)=>s+isAlinan(i.id),0))}</div>
+    ${kapaliKalan>0?`<div class="muted">Kapanan işlerde kalan: ${TL(kapaliKalan)}</div>`:''}</div>
+  ${alacakli.length?`<h2>Tüm borçlar (${alacakli.length} iş)</h2><div class="card list">${alacakli.map(isSatir).join('')}</div>`:''}
   <h2>Son aldıklarım</h2>
   <div class="card list">${son.length?son.map(o=>odemeSatir(o)).join(''):`<div class="empty">Henüz kayıt yok.<br>Para aldığında aşağıdaki <b>“Para Aldım”</b> butonuna bas.</div>`}</div>`}
 
